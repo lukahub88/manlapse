@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>ManLapse JB 14.22</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0f;
+      --panel: #15161a;
+      --text: #f4f4f5;
+      --muted: #aaaab2;
+      --ok: #7dff9e;
+      --warn: #ffd27d;
+      --error: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+    main {
+      width: min(980px, 100%);
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 8px; }
+    #status { color: var(--muted); margin: 0 0 18px; }
+    #console {
+      min-height: 430px;
+      max-height: calc(100vh - 190px);
+      overflow: auto;
+      padding: 14px;
+      border: 1px solid #303136;
+      border-radius: 10px;
+      background: var(--panel);
+      font: 12px/1.5 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .LOG-OK { color: var(--ok); }
+    .LOG-WARN { color: var(--warn); }
+    .LOG-ERROR { color: var(--error); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ManLapse JB 14.22</h1>
+    <p id="status">Preparando os modulos...</p>
+    <div id="console" aria-live="polite"></div>
+  </main>
+
+  <script src="./offsets/1422.js?v=1422"></script>
+  <script src="./util.js?v=1422"></script>
+  <script src="./primitive.js?v=1422"></script>
+  <script src="./syscalls.js?v=1422"></script>
+  <script src="./kernel-bridge.js?v=1422"></script>
+  <script src="./kernel-candidates.js?v=1422"></script>
+  <script src="./kernel-hook.js?v=1422"></script>
+  <script src="./stages.js?v=1422"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var consoleView = document.getElementById("console");
+      var statusView = document.getElementById("status");
+      var ua = navigator.userAgent || "";
+      var match = /PlayStation 5\/([0-9.]+)/.exec(ua);
+      var firmware = match ? match[1] : "Nao detectado";
+      var supported = firmware === "14.22";
+
+      statusView.textContent = "Firmware detectado: " + firmware +
+        (firmware !== "Nao detectado" && !supported
+          ? " (esta build esta preparada para 14.22)"
+          : "");
+
+      function line(message, level) {
+        var item = document.createElement("div");
+        item.className = level || "";
+        item.textContent = String(message);
+        consoleView.appendChild(item);
+        consoleView.scrollTop = consoleView.scrollHeight;
+      }
+
+      if (!window.KRW || window.KRW.firmware !== "14.22") {
+        line("ERRO: offsets/1422.js nao foi carregado corretamente.", "LOG-ERROR");
+        return;
+      }
+
+      if (firmware !== "Nao detectado" && !supported) {
+        line("AVISO: firmware " + firmware + " fora do alvo 14.22.", "LOG-WARN");
+      }
+
+      if (!window.JB1422 || typeof window.JB1422.run !== "function") {
+        line("ERRO: stages.js nao foi carregado corretamente.", "LOG-ERROR");
+        return;
+      }
+
+      statusView.textContent = "Executando cadeia userland 14.22...";
+      window.JB1422.run()
+        .then(function (results) {
+          var failed = results.filter(function (result) {
+            return result.status === "FAIL";
+          }).length;
+          var blocked = results.filter(function (result) {
+            return result.status === "BLOCKED";
+          }).length;
+          var level = failed ? "LOG-ERROR" : (blocked ? "LOG-WARN" : "LOG-OK");
+          statusView.textContent = "Cadeia encerrada: " + failed +
+            " falhas, " + blocked + " etapas bloqueadas.";
+          line("RESULTADO: " + (failed ? "FALHA" : (blocked ? "BLOQUEADO" : "OK")), level);
+        })
+        .catch(function (error) {
+          line("ERRO: " + (error && error.message || String(error)), "LOG-ERROR");
+        });
+    }());
+  </script>
+</body>
+</html>

@@ -1,7 +1,0 @@
-{
-  "name": "manlapse-jb-1422",
-  "private": true,
-  "scripts": {
-    "test": "node tools/verify1422.js"
-  }
-}
